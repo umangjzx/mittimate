@@ -297,6 +297,57 @@ def get_landsat_collection(
 
 
 # ---------------------------------------------------------------------------
+# Visual thumbnails — rendered server-side by GEE, never downloaded/stored
+# ---------------------------------------------------------------------------
+
+def get_field_thumbnail_url(
+    geometry,
+    start_date: str,
+    end_date: str,
+    style: str = "true_color",
+    max_cloud_pct: float = 40.0,
+    dimensions: int = 512,
+) -> Optional[str]:
+    """
+    Render a cloud-masked Sentinel-2 median composite over a field, clipped
+    to its polygon, and return a direct GEE-hosted PNG URL via getThumbURL().
+
+    No raster data is downloaded or persisted by this service — Google's
+    servers do the rendering and serve the image directly; we only ever
+    hold a URL. style: "true_color" (visible RGB) or "ndvi" (colorized index).
+    """
+    import ee
+
+    collection = get_sentinel2_collection(geometry, start_date, end_date, max_cloud_pct)
+    count = collection.size().getInfo()
+    if count == 0:
+        return None
+
+    composite = collection.median().clip(geometry)
+
+    if style == "ndvi":
+        ndvi = composite.normalizedDifference(["B8", "B4"]).rename("ndvi")
+        vis_params = {
+            "min": -0.2, "max": 0.9,
+            "palette": ["#8B4513", "#D2B48C", "#FFFF00", "#ADFF2F", "#228B22", "#006400"],
+            "dimensions": dimensions,
+            "region": geometry,
+            "format": "png",
+        }
+        return ndvi.getThumbURL(vis_params)
+
+    vis_params = {
+        "bands": ["B4", "B3", "B2"],
+        "min": 0.0, "max": 0.3,
+        "gamma": 1.3,
+        "dimensions": dimensions,
+        "region": geometry,
+        "format": "png",
+    }
+    return composite.getThumbURL(vis_params)
+
+
+# ---------------------------------------------------------------------------
 # Field-level aggregation (zonal statistics)
 # ---------------------------------------------------------------------------
 

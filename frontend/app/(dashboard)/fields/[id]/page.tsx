@@ -6,6 +6,7 @@ import { RecommendationPanel } from "@/features/recommendations/RecommendationPa
 import { StressTimeline } from "@/features/health/StressTimeline";
 import { EnvironmentPanel } from "@/features/health/EnvironmentPanel";
 import { AIInsightCard } from "@/features/health/AIInsightCard";
+import { SatelliteImageCard } from "@/features/health/SatelliteImageCard";
 
 interface Props {
   params: { id: string };
@@ -37,6 +38,11 @@ export default function FieldDetailPage({ params }: Props) {
             <Suspense fallback={<div className="h-32 bg-surface rounded animate-pulse" />}>
               <StressTimeline fieldId={fieldId} />
             </Suspense>
+          </div>
+
+          <div className="card">
+            <h2 className="section-heading">Satellite Imagery</h2>
+            <SatelliteImageCard fieldId={fieldId} />
           </div>
         </div>
 

@@ -4,14 +4,16 @@ import { useFields } from "@/services/fieldService";
 import { StressBadge } from "@/components/ui/StressBadge";
 import { HealthScoreGauge } from "@/components/ui/HealthScoreGauge";
 import Link from "next/link";
-import { MapPin, Sprout, Calendar, FlaskConical, Map as MapIcon } from "lucide-react";
+import { MapPin, Sprout, Calendar, FlaskConical, Map as MapIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 
 interface Props {
   params?: Record<string, string | undefined>;
+  page?: number;
+  onPageChange?: (page: number) => void;
 }
 
-export function FieldList({ params }: Props) {
+export function FieldList({ params, page = 1, onPageChange }: Props) {
   const { data, isLoading, error } = useFields(params);
 
   if (isLoading) {
@@ -128,10 +130,36 @@ export function FieldList({ params }: Props) {
         </div>
       ))}
 
-      {/* Pagination info */}
+      {/* Pagination */}
       {data && (
-        <div className="text-xs text-slate-500 text-right pt-2">
-          Showing {fields.length} of {data.total} fields
+        <div className="flex items-center justify-between pt-3">
+          <div className="text-xs text-slate-500">
+            Showing {fields.length ? (page - 1) * data.page_size + 1 : 0}
+            –{(page - 1) * data.page_size + fields.length} of {data.total} fields
+          </div>
+          {data.pages > 1 && (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => onPageChange?.(Math.max(1, page - 1))}
+                disabled={page <= 1}
+                className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-surface-border text-slate-300 hover:bg-surface disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft size={13} />
+                Previous
+              </button>
+              <span className="text-xs text-slate-500 px-1">
+                Page {page} of {data.pages}
+              </span>
+              <button
+                onClick={() => onPageChange?.(Math.min(data.pages, page + 1))}
+                disabled={page >= data.pages}
+                className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-surface-border text-slate-300 hover:bg-surface disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Next
+                <ChevronRight size={13} />
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -89,6 +89,22 @@ export function useFieldTimeSeries(fieldId: string, days = 90) {
   });
 }
 
+export function useFieldSatelliteImage(fieldId: string, style: "true_color" | "ndvi", enabled: boolean) {
+  return useQuery({
+    queryKey: ["satellite-image", fieldId, style],
+    queryFn: async () => {
+      const res = await apiClient.get(`/fields/${fieldId}/satellite-image`, {
+        params: { style },
+        timeout: 45_000,
+      });
+      return res.data;
+    },
+    enabled: !!fieldId && enabled,
+    staleTime: 300_000,
+    retry: false,
+  });
+}
+
 export function useFieldAIInsight(fieldId: string, enabled: boolean) {
   return useQuery({
     queryKey: ["ai-insight", fieldId],

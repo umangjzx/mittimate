@@ -332,3 +332,84 @@ async def get_ai_insight(
     result = await get_field_narrative(real_data)
     result["based_on"] = real_data
     return result
+
+
+@router.get("/{field_id}/satellite-image")
+async def get_satellite_image(
+    field_id: UUID,
+    style: str = Query("true_color", pattern="^(true_color|ndvi)$"),
+    days: int = Query(120, ge=7, le=365),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """
+    A real Sentinel-2 image of this field, rendered server-side by Google
+    Earth Engine and served directly from Google's infrastructure — this
+    backend never downloads or stores the raster, only requests a URL.
+    style=true_color for a visible RGB composite, style=ndvi for a
+    colorized vegetation-index composite. Looks back `days` for a
+    cloud-filtered median composite (wider windows = more likely to find
+    a usable image, at the cost of temporal precision).
+    """
+    from datetime import date, timedelta
+    from app.core.config import settings
+    from app.repositories.field_repo import FieldRepository
+    from geospatial.gee.client import (
+        GEENotConfiguredError,
+        GEEGeometryError,
+        geojson_to_ee_geometry,
+        get_field_thumbnail_url,
+        initialize_gee,
+    )
+
+    svc = FieldService(db)
+    await svc.get_field_authorized(field_id, current_user)
+
+    field_repo = FieldRepository(db)
+    geojson = await field_repo.get_geometry_as_geojson(field_id)
+    if not geojson:
+        return {"available": False, "reason": "Field has no geometry stored.", "url": None}
+
+    try:
+        gee_live = initialize_gee(
+            project_id=settings.GEE_PROJECT_ID,
+            service_account=settings.GEE_SERVICE_ACCOUNT,
+            credentials_path=settings.GEE_CREDENTIALS_PATH,
+            demo_mode=False,
+        )
+    except GEENotConfiguredError as exc:
+        return {"available": False, "reason": str(exc), "url": None}
+
+    if not gee_live:
+        return {"available": False, "reason": "GEE is not configured on this deployment.", "url": None}
+
+    try:
+        ee_geom = geojson_to_ee_geometry(geojson)
+    except GEEGeometryError as exc:
+        return {"available": False, "reason": str(exc), "url": None}
+
+    end = date.today()
+    start = end - timedelta(days=days)
+
+    try:
+        url = get_field_thumbnail_url(
+            ee_geom, start.isoformat(), end.isoformat(), style=style,
+        )
+    except Exception as exc:
+        return {"available": False, "reason": f"Image rendering failed: {exc}", "url": None}
+
+    if not url:
+        return {
+            "available": False,
+            "reason": f"No cloud-free Sentinel-2 pass found in the last {days} days for this field.",
+            "url": None,
+        }
+
+    return {
+        "available": True,
+        "url": url,
+        "style": style,
+        "date_range_start": start.isoformat(),
+        "date_range_end": end.isoformat(),
+        "source": "Sentinel-2 (COPERNICUS/S2_SR_HARMONIZED), median composite",
+    }

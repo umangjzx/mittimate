@@ -6,6 +6,12 @@ import { FieldFilters, FieldFiltersState } from "@/features/fields/FieldFilters"
 
 export function FieldsPageClient() {
   const [filters, setFilters] = useState<FieldFiltersState>({});
+  const [page, setPage] = useState(1);
+
+  const handleFiltersChange = (next: FieldFiltersState) => {
+    setFilters(next);
+    setPage(1); // Changing filters invalidates the current page number.
+  };
 
   return (
     <div className="space-y-5">
@@ -21,7 +27,7 @@ export function FieldsPageClient() {
         </a>
       </div>
 
-      <FieldFilters filters={filters} onChange={setFilters} />
+      <FieldFilters filters={filters} onChange={handleFiltersChange} />
 
       <Suspense fallback={
         <div className="space-y-3">
@@ -30,7 +36,11 @@ export function FieldsPageClient() {
           ))}
         </div>
       }>
-        <FieldList params={filters as Record<string, string | undefined>} />
+        <FieldList
+          params={{ ...filters, page: String(page) } as Record<string, string | undefined>}
+          page={page}
+          onPageChange={setPage}
+        />
       </Suspense>
     </div>
   );
