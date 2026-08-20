@@ -1,0 +1,91 @@
+# ============================================================
+# Crop Health Platform — Backend Python Dependencies
+# Versions matched to the globally installed environment (Python 3.13)
+# ============================================================
+
+# --- Web Framework ---
+fastapi==0.137.1
+uvicorn==0.27.1
+python-multipart==0.0.9
+httpx==0.28.1
+
+# --- Database ---
+sqlalchemy==2.0.43
+asyncpg==0.31.0
+psycopg2-binary==2.9.10
+alembic==1.13.1
+geoalchemy2==0.20.0
+
+# --- Validation ---
+pydantic==2.13.4
+pydantic-settings==2.14.1
+email-validator==2.3.0
+
+# --- Authentication ---
+python-jose==3.3.0
+passlib==1.7.4
+bcrypt==4.0.1  # pinned <4.1: passlib 1.7.4 (unmaintained) breaks on bcrypt's newer __about__-less API
+
+# --- Background Jobs ---
+celery==5.6.2
+redis==7.1.0
+flower==2.1.0
+kombu==5.6.2
+
+# --- Geospatial ---
+geopandas==1.1.4
+shapely==2.1.2
+pyproj==3.7.2
+rasterio==1.5.1
+fiona==1.10.1
+rtree==1.4.1
+
+# --- Google Earth Engine ---
+earthengine-api==1.7.40
+google-auth==2.56.3
+
+# --- Data Processing ---
+numpy==2.2.6
+pandas==2.3.1
+scipy==1.16.1
+
+# --- Machine Learning ---
+scikit-learn==1.7.1
+xgboost==3.0.5
+lightgbm==4.6.0
+joblib==1.5.1
+
+# --- Explainability ---
+shap==0.52.0
+
+# --- Logging & Observability ---
+structlog==26.1.0
+python-json-logger==4.2.0
+
+# --- Utilities ---
+python-dotenv==1.1.1
+pyyaml==6.0.2
+python-dateutil==2.9.0.post0
+click==8.4.2
+tenacity==9.1.2
+aiohttp==3.12.15
+boto3==1.43.74
+
+# --- Report Generation ---
+reportlab==4.4.10
+jinja2==3.1.6
+weasyprint==69.0
+
+# --- Testing ---
+pytest==7.4.4
+pytest-asyncio==0.23.4
+pytest-cov==6.2.1
+httpx==0.28.1
+factory-boy==3.3.3
+faker==37.12.0
+
+# --- Code Quality ---
+ruff==0.15.17
+mypy==2.3.1
+types-pyyaml==6.0.12.20260815
+types-python-dateutil==2.9.0.20260807

@@ -1,0 +1,30 @@
+# ============================================================
+# Recommendation Engine Scoring Weights
+# Modify these values to change how intercropping recommendations
+# are scored and ranked.
+# All values must sum to 1.0.
+# ============================================================
+
+weights:
+  root_complementarity: 0.20   # complementary root depths reduce competition
+  nitrogen_benefit:     0.20   # nitrogen fixation or complementary uptake
+  water_compatibility:  0.15   # compatible water requirements
+  canopy_compatibility: 0.15   # light competition and canopy structure
+  pest_benefit:         0.10   # pest disruption or trap crop benefits
+  soil_compatibility:   0.10   # soil type suitability
+  stress_alignment:     0.10   # bonus for crops suited to current stress conditions
+
+# Health score categories
+health_score:
+  excellent: 80
+  good: 65
+  watch: 50
+  at_risk: 30
+  # Below at_risk = CRITICAL
+
+# Stress detection thresholds (z-score)
+# These are configurable starting points, not universal scientific constants.
+anomaly_z_thresholds:
+  mild:     -1.0
+  moderate: -1.5
+  severe:   -2.0

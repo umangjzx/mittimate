@@ -1,0 +1,177 @@
+version: "3.9"
+
+# ============================================================
+# Crop Health Platform — Docker Compose
+# All services needed for local development and staging.
+# ============================================================
+
+services:
+
+  # ---- PostgreSQL + PostGIS ----
+  postgres:
+    image: postgis/postgis:15-3.3
+    container_name: crop_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cropuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-croppass}
+      POSTGRES_DB: ${POSTGRES_DB:-crophealth}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01_init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cropuser} -d ${POSTGRES_DB:-crophealth}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---- Redis ----
+  redis:
+    image: redis:7-alpine
+    container_name: crop_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---- FastAPI Backend ----
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../docker/backend/Dockerfile
+    container_name: crop_backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-cropuser}:${POSTGRES_PASSWORD:-croppass}@postgres:5432/${POSTGRES_DB:-crophealth}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      PYTHONPATH: /app
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./configs:/app/configs
+      # ml/geospatial/recommendation are project-root packages imported
+      # directly (e.g. `from recommendation.rules.engine import ...`) —
+      # they must be mounted alongside backend/ for those imports to resolve.
+      - ./ml:/app/ml
+      - ./geospatial:/app/geospatial
+      - ./recommendation:/app/recommendation
+      # GEE_CREDENTIALS_PATH is a relative path resolved against CWD; the
+      # service account key lives at the project root, not under backend/.
+      - ./gee_service_account.json:/app/gee_service_account.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  # ---- Celery Worker ----
+  worker:
+    build:
+      context: ./backend
+      dockerfile: ../docker/backend/Dockerfile
+    container_name: crop_worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-cropuser}:${POSTGRES_PASSWORD:-croppass}@postgres:5432/${POSTGRES_DB:-crophealth}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      PYTHONPATH: /app
+    volumes:
+      - ./backend:/app
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./configs:/app/configs
+      - ./ml:/app/ml
+      - ./geospatial:/app/geospatial
+      - ./recommendation:/app/recommendation
+      - ./gee_service_account.json:/app/gee_service_account.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A app.workers.celery_app worker --loglevel=info --pool=solo --queues=default,satellite,ml,reports
+
+  # ---- Celery Beat (Scheduler) ----
+  beat:
+    build:
+      context: ./backend
+      dockerfile: ../docker/backend/Dockerfile
+    container_name: crop_beat
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-cropuser}:${POSTGRES_PASSWORD:-croppass}@postgres:5432/${POSTGRES_DB:-crophealth}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      PYTHONPATH: /app
+    volumes:
+      - ./backend:/app
+      - ./ml:/app/ml
+      - ./geospatial:/app/geospatial
+      - ./recommendation:/app/recommendation
+      - ./gee_service_account.json:/app/gee_service_account.json:ro
+    depends_on:
+      - redis
+    command: celery -A app.workers.celery_app beat --loglevel=info
+
+  # ---- Next.js Frontend ----
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/frontend/Dockerfile
+    container_name: crop_frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+      NEXT_PUBLIC_APP_ENV: development
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+  # ---- Flower (Celery monitoring) ----
+  flower:
+    build:
+      context: ./backend
+      dockerfile: ../docker/backend/Dockerfile
+    container_name: crop_flower
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+    ports:
+      - "5555:5555"
+    depends_on:
+      - redis
+    command: celery -A app.workers.celery_app flower --port=5555
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  default:
+    name: crop_network

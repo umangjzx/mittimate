@@ -1,0 +1,126 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+*.pyo
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+*.log
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env/
+ENV/
+
+# Environment files — NEVER commit real secrets
+.env
+.env.local
+.env.production
+.env.*.local
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.DS_Store
+Thumbs.db
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# ML Artifacts — track via registry, not Git
+models/artifacts/*.pkl
+models/artifacts/*.joblib
+models/artifacts/*.h5
+models/artifacts/*.pt
+models/artifacts/*.bin
+models/artifacts/*.onnx
+!models/artifacts/.gitkeep
+
+# Data — track metadata only
+data/raw/**/*.tif
+data/raw/**/*.nc
+data/raw/**/*.geojson
+data/processed/**/*.tif
+data/processed/**/*.nc
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/features/.gitkeep
+!data/validation/.gitkeep
+!data/demo/.gitkeep
+
+# GEE service account key
+gee_service_account.json
+*.json.key
+service_account*.json
+
+# Docker
+docker/secrets/
+
+# Alembic — keep structure, ignore generated if needed
+# backend/alembic/versions/*.py  # uncommit this if you want to ignore migrations
+
+# Jupyter notebooks checkpoints
+.ipynb_checkpoints/
+notebooks/.ipynb_checkpoints/
+
+# Coverage
+.coverage
+coverage.xml
+*.cover
+coverage/
+
+# Pytest
+.pytest_cache/
+pytest_cache/
+
+# Logs
+logs/
+*.log
+*.log.*
+
+# Temp
+tmp/
+temp/
+
+# Celery Beat runtime schedule state
+celerybeat-schedule
+celerybeat-schedule-shm
+celerybeat-schedule-wal
+
+# Claude Code local lock files
+.claude/scheduled_tasks.lock

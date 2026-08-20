@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Field Report — {{ field.field_name }}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 13px;
+      color: #1e293b;
+      background: #fff;
+      line-height: 1.5;
+    }
+
+    /* ---- Cover header ---- */
+    .header {
+      background: #166534;
+      color: #fff;
+      padding: 32px 40px 24px;
+    }
+    .header .platform { font-size: 11px; opacity: 0.7; letter-spacing: 0.08em; text-transform: uppercase; }
+    .header h1 { font-size: 22px; font-weight: 700; margin-top: 6px; }
+    .header .meta { margin-top: 8px; font-size: 11px; opacity: 0.75; }
+    .header .disclaimer-badge {
+      display: inline-block; margin-top: 12px;
+      background: rgba(255,255,255,0.15); border-radius: 4px;
+      padding: 3px 10px; font-size: 10px; letter-spacing: 0.05em;
+    }
+    {% if is_demo %}
+    .demo-banner {
+      background: #fef3c7; border-bottom: 2px solid #f59e0b;
+      padding: 8px 40px; font-size: 11px; color: #92400e;
+      font-weight: 600; letter-spacing: 0.04em;
+    }
+    {% endif %}
+
+    /* ---- Body layout ---- */
+    .body { padding: 28px 40px; }
+
+    /* ---- Section ---- */
+    .section { margin-bottom: 28px; }
+    .section-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: #166534;
+      border-bottom: 1.5px solid #bbf7d0; padding-bottom: 4px; margin-bottom: 14px;
+    }
+
+    /* ---- Two-column field summary ---- */
+    .field-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px 32px;
+    }
+    .field-row { display: flex; gap: 8px; }
+    .field-label { font-size: 11px; color: #64748b; min-width: 110px; flex-shrink: 0; }
+    .field-value { font-size: 13px; color: #0f172a; font-weight: 500; }
+
+    /* ---- Health score tile ---- */
+    .health-tile {
+      display: flex; align-items: center; gap: 24px;
+      background: #f0fdf4; border: 1.5px solid #bbf7d0;
+      border-radius: 10px; padding: 18px 24px;
+    }
+    .score-circle {
+      width: 72px; height: 72px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 800; flex-shrink: 0;
+      border: 4px solid #22c55e; color: #166534;
+    }
+    .score-circle.watch   { border-color: #facc15; color: #713f12; }
+    .score-circle.at-risk { border-color: #f97316; color: #7c2d12; }
+    .score-circle.critical{ border-color: #ef4444; color: #7f1d1d; }
+
+    .health-meta { flex: 1; }
+    .health-meta .category {
+      font-size: 17px; font-weight: 700; color: #166534;
+    }
+    .health-meta .category.watch   { color: #92400e; }
+    .health-meta .category.at-risk { color: #7c2d12; }
+    .health-meta .category.critical{ color: #7f1d1d; }
+    .health-meta .stress-line { font-size: 12px; color: #475569; margin-top: 3px; }
+    .confidence { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+
+    /* ---- Evidence table ---- */
+    .evidence-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .evidence-table th {
+      text-align: left; background: #f1f5f9; padding: 6px 10px;
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b;
+    }
+    .evidence-table td { padding: 7px 10px; border-bottom: 1px solid #e2e8f0; color: #334155; }
+    .evidence-table tr:last-child td { border-bottom: none; }
+    .badge-primary   { background: #166534; color: #fff; }
+    .badge-supporting{ background: #1d4ed8; color: #fff; }
+    .badge-contextual{ background: #64748b; color: #fff; }
+    .badge {
+      display: inline-block; border-radius: 3px;
+      padding: 1px 6px; font-size: 9px; font-weight: 600; text-transform: uppercase;
+    }
+
+    /* ---- Recommendation cards ---- */
+    .rec-card {
+      border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+    .rec-card:last-child { margin-bottom: 0; }
+    .rec-header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .rec-rank {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: #166534; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; flex-shrink: 0;
+    }
+    .rec-crop { font-size: 15px; font-weight: 700; color: #0f172a; }
+    .rec-score {
+      margin-left: auto; font-size: 16px; font-weight: 800; color: #166534;
+    }
+    .rec-reasons { list-style: none; }
+    .rec-reasons li { font-size: 12px; color: #334155; padding: 2px 0 2px 16px; position: relative; }
+    .rec-reasons li::before { content: "✓"; position: absolute; left: 0; color: #22c55e; font-weight: 700; }
+    .rec-benefits { font-size: 11px; color: #64748b; margin-top: 6px; font-style: italic; }
+    .rec-stress-note { font-size: 11px; color: #d97706; margin-top: 4px; }
+
+    /* ---- Timeseries table ---- */
+    .obs-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .obs-table th {
+      background: #f1f5f9; padding: 5px 8px;
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b;
+      text-align: right;
+    }
+    .obs-table th:first-child { text-align: left; }
+    .obs-table td { padding: 5px 8px; border-bottom: 1px solid #f1f5f9; text-align: right; color: #334155; }
+    .obs-table td:first-child { text-align: left; font-weight: 500; }
+    .obs-table tr:last-child td { border-bottom: none; }
+    .source-badge {
+      display: inline-block; background: #e0f2fe; color: #0369a1;
+      border-radius: 3px; padding: 0 5px; font-size: 9px; font-weight: 600;
+    }
+    .source-badge.demo { background: #fef9c3; color: #92400e; }
+
+    /* ---- Model info ---- */
+    .model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 32px; }
+    .model-row  { display: flex; gap: 6px; font-size: 12px; }
+    .model-label{ color: #94a3b8; min-width: 140px; }
+    .model-value{ color: #334155; font-weight: 500; }
+
+    /* ---- Disclaimer ---- */
+    .disclaimer {
+      background: #fef9c3; border: 1.5px solid #fde047;
+      border-radius: 8px; padding: 12px 16px;
+      font-size: 11px; color: #713f12; line-height: 1.6;
+    }
+    .disclaimer strong { display: block; margin-bottom: 4px; font-size: 12px; }
+
+    /* ---- Footer ---- */
+    .footer {
+      border-top: 1px solid #e2e8f0; padding: 12px 40px;
+      font-size: 10px; color: #94a3b8;
+      display: flex; justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Cover header -->
+<div class="header">
+  <div class="platform">Crop Health Platform · Field Report</div>
+  <h1>{{ field.field_name }}</h1>
+  <div class="meta">
+    Generated: {{ generated_at }} &nbsp;|&nbsp;
+    {% if field.district %}District: {{ field.district }}{% if field.state %}, {{ field.state }}{% endif %} &nbsp;|&nbsp;{% endif %}
+    {% if field.crop %}Crop: {{ field.crop }}{% endif %}
+  </div>
+  {% if is_demo %}
+  <div class="disclaimer-badge">⚗ DEMO MODE — SYNTHETIC DATA</div>
+  {% endif %}
+</div>
+
+{% if is_demo %}
+<div class="demo-banner">
+  ⚗ DEMO MODE — All satellite observations and predictions in this report are synthetic and labeled is_demo=true.
+  They do not represent real field conditions.
+</div>
+{% endif %}
+
+<div class="body">
+
+  <!-- Section 1: Field Summary -->
+  <div class="section">
+    <div class="section-title">1 · Field Summary</div>
+    <div class="field-grid">
+      <div class="field-row">
+        <span class="field-label">Field Name</span>
+        <span class="field-value">{{ field.field_name }}</span>
+      </div>
+      <div class="field-row">
+        <span class="field-label">District</span>
+        <span class="field-value">{{ field.district or "—" }}{% if field.state %}, {{ field.state }}{% endif %}</span>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Crop</span>
+        <span class="field-value">{{ field.crop or "Not assigned" }}</span>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Season</span>
+        <span class="field-value">{{ field.season or "—" }}</span>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Area</span>
+        <span class="field-value">{{ "%.2f ha"|format(field.area_ha) if field.area_ha else "—" }}</span>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Sowing Date</span>
+        <span class="field-value">{{ field.sowing_date or "—" }}</span>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Soil Type</span>
+        <span class="field-value">{{ field.soil_type or "—" }}</span>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Last Observation</span>
+        <span class="field-value">{{ overview.latest_observation_date or "—" }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 2: Health Score -->
+  <div class="section">
+    <div class="section-title">2 · Crop Health Assessment</div>
+    {% if overview.health_score is not none %}
+    <div class="health-tile">
+      <div class="score-circle {{ score_css }}">{{ overview.health_score|round|int }}</div>
+      <div class="health-meta">
+        <div class="category {{ score_css }}">{{ overview.health_category or "—" }}</div>
+        <div class="stress-line">
+          Stress: <strong>{{ (overview.stress_class.value if overview.stress_class else "—")|replace("_", " ")|title }}</strong>
+          &nbsp;·&nbsp;
+          Driver: <strong>{{ (overview.stress_driver.value if overview.stress_driver else "—")|replace("_", " ")|title }}</strong>
+        </div>
+        {% if overview.confidence %}
+        <div class="confidence">Confidence: {{ (overview.confidence * 100)|round|int }}%</div>
+        {% endif %}
+        {% if overview.data_quality_pct is not none %}
+        <div class="confidence">Data Quality: {{ overview.data_quality_pct }}%</div>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <p style="color:#64748b;font-size:12px;">
+      No health assessment available. Run field analysis to generate a prediction.
+    </p>
+    {% endif %}
+  </div>
+
+  <!-- Section 3: Stress Evidence -->
+  {% if explanation %}
+  <div class="section">
+    <div class="section-title">3 · Stress Evidence</div>
+    {% if explanation.main_evidence %}
+    <table class="evidence-table">
+      <thead>
+        <tr>
+          <th>Indicator</th>
+          <th>Value</th>
+          <th>Deviation</th>
+          <th>Interpretation</th>
+          <th>Weight</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in explanation.main_evidence %}
+        <tr>
+          <td><strong>{{ ev.indicator }}</strong></td>
+          <td>{{ "%.3f"|format(ev.value) if ev.value is not none else "—" }}</td>
+          <td>{{ ev.deviation or "—" }}</td>
+          <td>{{ ev.interpretation }}</td>
+          <td>
+            {% if ev.weight %}
+            <span class="badge badge-{{ ev.weight|lower }}">{{ ev.weight }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+    {% if explanation.contextual_note %}
+    <p style="margin-top:10px;font-size:11px;color:#d97706;">
+      ⚠ {{ explanation.contextual_note }}
+    </p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Section 4: Satellite Time Series -->
+  <div class="section">
+    <div class="section-title">4 · Satellite Observation History</div>
+    {% if observations %}
+    <table class="obs-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Source</th>
+          <th>NDVI</th>
+          <th>NDRE</th>
+          <th>NDMI</th>
+          <th>NDWI</th>
+          <th>VV (dB)</th>
+          <th>VH (dB)</th>
+          <th>Cloud %</th>
+          <th>Quality</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for obs in observations %}
+        <tr>
+          <td>{{ obs.date }}</td>
+          <td>
+            <span class="source-badge {{ 'demo' if obs.is_demo else '' }}">
+              {{ obs.source }}
+            </span>
+          </td>
+          <td>{{ "%.3f"|format(obs.ndvi) if obs.ndvi is not none else "—" }}</td>
+          <td>{{ "%.3f"|format(obs.ndre) if obs.ndre is not none else "—" }}</td>
+          <td>{{ "%.3f"|format(obs.ndmi) if obs.ndmi is not none else "—" }}</td>
+          <td>{{ "%.3f"|format(obs.ndwi) if obs.ndwi is not none else "—" }}</td>
+          <td>{{ "%.1f"|format(obs.vv) if obs.vv is not none else "—" }}</td>
+          <td>{{ "%.1f"|format(obs.vh) if obs.vh is not none else "—" }}</td>
+          <td>{{ "%.0f%%"|format(obs.cloud_percentage) if obs.cloud_percentage is not none else "—" }}</td>
+          <td>{{ "%.0f%%"|format(obs.data_quality_score * 100) if obs.data_quality_score is not none else "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color:#64748b;font-size:12px;">
+      No satellite observations available. Run pipeline to acquire imagery.
+    </p>
+    {% endif %}
+  </div>
+
+  <!-- Section 5: Recommendations -->
+  <div class="section">
+    <div class="section-title">5 · Intercropping Recommendations</div>
+    {% if recommendations %}
+    {% for rec in recommendations %}
+    <div class="rec-card">
+      <div class="rec-header">
+        <div class="rec-rank">#{{ rec.rank }}</div>
+        <div class="rec-crop">{{ rec.recommended_crop }}</div>
+        {% if rec.compatibility_score %}
+        <div class="rec-score">{{ rec.compatibility_score|round|int }}<span style="font-size:11px;color:#64748b;">/100</span></div>
+        {% endif %}
+      </div>
+      {% if rec.reason_structured %}
+      <ul class="rec-reasons">
+        {% for reason in rec.reason_structured %}
+        <li>{{ reason }}</li>
+        {% endfor %}
+      </ul>
+      {% elif rec.reason %}
+      <ul class="rec-reasons">
+        {% for part in rec.reason.split(';') %}
+        <li>{{ part.strip() }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if rec.stress_alignment_note %}
+      <div class="rec-stress-note">⚡ {{ rec.stress_alignment_note }}</div>
+      {% endif %}
+      {% if rec.expected_benefits %}
+      <div class="rec-benefits">{{ rec.expected_benefits }}</div>
+      {% endif %}
+      {% if rec.confidence %}
+      <div style="font-size:10px;color:#94a3b8;margin-top:4px;">
+        Confidence: {{ (rec.confidence * 100)|round|int }}%
+        {% if rec.knowledge_base_version %} · KB v{{ rec.knowledge_base_version }}{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+    {% else %}
+    <p style="color:#64748b;font-size:12px;">
+      No recommendations available. Ensure the field has a crop assigned and analysis has been run.
+    </p>
+    {% endif %}
+    <p style="font-size:10px;color:#94a3b8;margin-top:12px;">{{ rec_disclaimer }}</p>
+  </div>
+
+  <!-- Section 6: Model Information -->
+  <div class="section">
+    <div class="section-title">6 · Model &amp; Data Provenance</div>
+    <div class="model-grid">
+      <div class="model-row">
+        <span class="model-label">Prediction Method</span>
+        <span class="model-value">{{ model_info.method or "—" }}</span>
+      </div>
+      <div class="model-row">
+        <span class="model-label">Model Version</span>
+        <span class="model-value">{{ model_info.model_version or "—" }}</span>
+      </div>
+      <div class="model-row">
+        <span class="model-label">Feature Version</span>
+        <span class="model-value">{{ model_info.feature_version or "—" }}</span>
+      </div>
+      <div class="model-row">
+        <span class="model-label">KB Version</span>
+        <span class="model-value">{{ model_info.kb_version or "—" }}</span>
+      </div>
+      <div class="model-row">
+        <span class="model-label">Observations</span>
+        <span class="model-value">{{ timeseries_count }}</span>
+      </div>
+      <div class="model-row">
+        <span class="model-label">Data Freshness</span>
+        <span class="model-value">{{ data_freshness }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 7: Disclaimer -->
+  <div class="section">
+    <div class="disclaimer">
+      <strong>⚠ Important Disclaimer</strong>
+      This is an AI-generated remote-sensing assessment based on satellite imagery analysis.
+      It should be verified through field inspection or consultation with a qualified agronomist
+      before making high-impact agricultural decisions. Satellite imagery provides indirect
+      evidence of crop stress — it cannot substitute for direct field observation.
+      {% if is_demo %}
+      <br/><br/><strong>Demo data notice:</strong> This report contains synthetic demo data
+      (is_demo=true). It does not represent real satellite observations or actual field conditions.
+      {% endif %}
+    </div>
+  </div>
+
+</div><!-- /body -->
+
+<div class="footer">
+  <span>Crop Health Platform · AI-Powered Agricultural Intelligence</span>
+  <span>Report generated: {{ generated_at }}</span>
+</div>
+
+</body>
+</html>
