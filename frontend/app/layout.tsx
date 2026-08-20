@@ -6,11 +6,11 @@ import { Providers } from "./providers";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "Crop Health Platform",
+  title: "MittiMate",
   description:
-    "AI-based Crop Health Monitoring & Intelligent Intercropping Recommendation System. " +
+    "MittiMate — Satellite-Based Crop Stress Detection & Intercropping Advisor. " +
     "Satellite-powered agricultural intelligence for farmers, officers, and agri-businesses.",
-  keywords: ["crop health", "satellite", "NDVI", "intercropping", "agricultural AI"],
+  keywords: ["crop health", "satellite", "NDVI", "intercropping", "agricultural AI", "MittiMate"],
 };
 
 export default function RootLayout({

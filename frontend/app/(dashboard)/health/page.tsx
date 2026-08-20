@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { TableSkeleton } from "@/components/ui/Skeletons";
 import { FieldList } from "@/features/fields/FieldList";
 
-export const metadata = { title: "Crop Health — Crop Health Platform" };
+export const metadata = { title: "Crop Health — MittiMate" };
 
 export default function CropHealthPage() {
   return (

@@ -1,7 +1,7 @@
 import { UsersPageClient } from "@/features/admin/UsersPageClient";
 
 export const metadata = {
-  title: "Users — Crop Health Platform",
+  title: "Users — MittiMate",
 };
 
 export default function AdminUsersPage() {

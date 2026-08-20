@@ -41,8 +41,8 @@ export default function LoginPage() {
             <Sprout size={22} className="text-white" />
           </div>
           <div className="text-center">
-            <h1 className="text-xl font-semibold text-slate-100">Crop Health Platform</h1>
-            <p className="text-sm text-slate-400 mt-1">Agricultural Intelligence System</p>
+            <h1 className="text-xl font-semibold text-slate-100">MittiMate</h1>
+            <p className="text-sm text-slate-400 mt-1">Satellite-Based Crop Stress Detection &amp; Intercropping Advisor</p>
           </div>
         </div>
 

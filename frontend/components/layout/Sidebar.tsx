@@ -125,7 +125,7 @@ export function Sidebar() {
       {/* Bottom info */}
       <div className="p-3 border-t border-surface-border">
         <div className="text-[10px] text-slate-600 text-center">
-          Crop Health Platform v1.0
+          MittiMate v1.0
         </div>
       </div>
     </aside>

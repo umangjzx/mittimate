@@ -1,4 +1,6 @@
-# Crop Health Platform
+# MittiMate
+
+**Satellite-Based Crop Stress Detection & Intercropping Advisor**
 
 Satellite-driven crop stress monitoring and intercropping recommendation platform for Indian smallholder agriculture — built for Smart India Hackathon 2026.
 

@@ -1,7 +1,7 @@
 import { NewFieldForm } from "@/features/fields/NewFieldForm";
 
 export const metadata = {
-  title: "Add Field — Crop Health Platform",
+  title: "Add Field — MittiMate",
 };
 
 export default function NewFieldPage() {
