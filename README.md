@@ -140,8 +140,8 @@ Layer B's ceiling is Layer A's own logic — it was never shown independent fiel
 The whole stack starts with one command — postgres, redis, backend, worker, beat, and frontend are all containerized.
 
 ```bash
-git clone https://github.com/umangjzx/SIH-2026-CROP.git
-cd SIH-2026-CROP
+git clone https://github.com/umangjzx/mittimate.git
+cd mittimate
 cp .env.example .env
 # fill in SECRET_KEY, GEE credentials, OPENROUTER_API_KEY (optional — narrative
 # layer degrades gracefully without one)
