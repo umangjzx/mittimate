@@ -44,7 +44,8 @@ class User(UUIDMixin, TimestampMixin, Base):
 
     # Relationships
     farmer: Mapped[Optional["Farmer"]] = relationship(
-        "Farmer", back_populates="user", uselist=False
+        "Farmer", back_populates="user", uselist=False,
+        lazy="selectin",  # loaded with the user: async sessions cannot lazy-load
     )
     audit_logs: Mapped[List["AuditLog"]] = relationship(
         "AuditLog", back_populates="user"
