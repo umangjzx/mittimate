@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from fastapi import HTTPException
 
-from app.api.v1.endpoints import alerts
+from app.api.v1.endpoints import alerts, farmers
 from app.models.user import Farmer, User, UserRole
 from app.repositories.user_repo import UserRepository
 
@@ -74,3 +74,17 @@ async def test_only_viewers_are_refused_alert_changes():
             assert exc.value.status_code == 403
         else:
             assert await alerts.require_alert_writer(current_user=user) is user
+
+
+async def test_farmer_lookup_is_limited_to_roles_that_create_fields():
+    allowed = {UserRole.ADMIN, UserRole.AGRONOMIST, UserRole.FIELD_OFFICER}
+    route = next(r for r in farmers.router.routes if r.path == "/farmers")
+    guard = next(d.call for d in route.dependant.dependencies if d.name == "current_user")
+    for role in UserRole:
+        user = make_user(role)
+        if role in allowed:
+            assert await guard(current_user=user) is user
+        else:
+            with pytest.raises(HTTPException) as exc:
+                await guard(current_user=user)
+            assert exc.value.status_code == 403

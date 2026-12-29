@@ -6,8 +6,9 @@ from __future__ import annotations
 from typing import List, Optional, Tuple
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import contains_eager
 
 from app.models.user import Farmer, User, UserRole
 
@@ -73,6 +74,38 @@ class UserRepository:
         q = q.order_by(User.created_at.desc()).offset(offset).limit(limit)
         result = await self.db.execute(q)
         return list(result.scalars().all()), total
+
+    async def list_farmers(
+        self,
+        include_user_id: UUID,
+        offset: int = 0,
+        limit: int = 20,
+        search: Optional[str] = None,
+    ) -> Tuple[List[Farmer], int]:
+        """Active farmers, plus include_user_id's own profile if they have one."""
+        q = (
+            select(Farmer)
+            .join(User, User.id == Farmer.user_id)
+            .where(
+                User.is_active.is_(True),
+                or_(User.role == UserRole.FARMER, User.id == include_user_id),
+            )
+        )
+        if search:
+            q = q.where(
+                User.name.icontains(search, autoescape=True)
+                | User.email.icontains(search, autoescape=True)
+            )
+        total = (
+            await self.db.execute(select(func.count()).select_from(q.subquery()))
+        ).scalar_one()
+        q = (
+            q.options(contains_eager(Farmer.user))
+            .order_by(User.name, User.email)
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self.db.execute(q)).scalars().all()), total
 
     async def update(self, user: User, payload: dict) -> User:
         for key, value in payload.items():
