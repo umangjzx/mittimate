@@ -126,7 +126,9 @@ async def mark_all_read(
 
 async def _build_field_filter(db: AsyncSession, user: User):
     """For FARMER role: return list of their own field IDs. For others: None (all)."""
-    if user.role == UserRole.FARMER and user.farmer:
+    if user.role == UserRole.FARMER:
+        if not user.farmer:
+            return []
         result = await db.execute(
             select(Field.id).where(Field.farmer_id == user.farmer.id)
         )

@@ -51,6 +51,17 @@ def _field_to_read(field, geojson: Optional[dict]) -> FieldRead:
     )
 
 
+# Matches no field: a farmer without a profile must see nothing, not everything.
+NO_FARMER = UUID(int=0)
+
+
+def _farmer_scope(user: User) -> Optional[UUID]:
+    """Farmer id to restrict queries to; None (no restriction) for staff roles."""
+    if user.role != UserRole.FARMER:
+        return None
+    return user.farmer.id if user.farmer else NO_FARMER
+
+
 class FieldService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -88,9 +99,7 @@ class FieldService:
     ) -> PaginatedResponse[FieldSummary]:
         from app.repositories.prediction_repo import PredictionRepository
 
-        farmer_id = None
-        if user.role == UserRole.FARMER and user.farmer:
-            farmer_id = user.farmer.id
+        farmer_id = _farmer_scope(user)
 
         pred_repo = PredictionRepository(self.db)
         field_id_filter = None
@@ -162,9 +171,7 @@ class FieldService:
     ) -> FieldGeoJSON:
         from app.repositories.prediction_repo import PredictionRepository
 
-        farmer_id = None
-        if user.role == UserRole.FARMER and user.farmer:
-            farmer_id = user.farmer.id
+        farmer_id = _farmer_scope(user)
 
         pred_repo = PredictionRepository(self.db)
         field_id_filter = None
