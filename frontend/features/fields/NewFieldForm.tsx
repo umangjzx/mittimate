@@ -3,8 +3,9 @@
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCreateField, useMyFarmer } from "@/services/fieldService";
+import { useCreateField, type FarmerOption } from "@/services/fieldService";
 import { useCurrentUser } from "@/services/authService";
+import { FarmerPicker } from "@/features/fields/FarmerPicker";
 import { squareFieldGeometry, drawnFieldGeometry } from "@/features/fields/squareFieldGeometry";
 import { extractErrorMessage } from "@/lib/apiError";
 
@@ -28,13 +29,15 @@ const FieldDrawMap = dynamic(() => import("@/components/map/FieldDrawMap"), {
 
 const CROPS = ["MAIZE", "SORGHUM", "COTTON", "GROUNDNUT", "RICE", "SUGARCANE", "WHEAT"];
 const SEASONS = ["KHARIF", "RABI", "ZAID", "ANNUAL", "OTHER"];
+// Must match require_officer_or_above, which guards POST /fields
+const FIELD_CREATOR_ROLES = ["ADMIN", "AGRONOMIST", "FIELD_OFFICER"];
 
 export function NewFieldForm() {
   const router = useRouter();
-  const { data: farmerId, isLoading: farmerLoading } = useMyFarmer();
-  const { data: currentUser } = useCurrentUser();
+  const { data: currentUser, isLoading: userLoading } = useCurrentUser();
   const createField = useCreateField();
 
+  const [farmer, setFarmer] = useState<FarmerOption | null>(null);
   const [fieldName, setFieldName] = useState("");
   const [crop, setCrop] = useState("MAIZE");
   const [cropVariety, setCropVariety] = useState("");
@@ -70,11 +73,11 @@ export function NewFieldForm() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!farmerId || !geometry) return;
+    if (!farmer || !geometry) return;
 
     createField.mutate(
       {
-        farmer_id: farmerId,
+        farmer_id: farmer.farmer_id,
         field_name: fieldName,
         geometry,
         crop,
@@ -94,20 +97,14 @@ export function NewFieldForm() {
     );
   };
 
-  // The API only accepts new fields from field officers and above
-  if (currentUser?.role === "FARMER") {
-    return (
-      <div className="card text-sm text-slate-400">
-        Fields are added by field staff. Contact an admin to have yours added to your account.
-      </div>
-    );
+  if (userLoading) {
+    return <div className="card text-sm text-slate-500">Loading...</div>;
   }
 
-  if (!farmerLoading && !farmerId) {
+  if (currentUser && !FIELD_CREATOR_ROLES.includes(currentUser.role)) {
     return (
       <div className="card text-sm text-slate-400">
-        Your account has no linked farmer profile, so a field can't be created under it.
-        Contact an admin to link one.
+        Fields are added by field staff. Contact an admin if you need one added.
       </div>
     );
   }
@@ -115,6 +112,11 @@ export function NewFieldForm() {
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 xl:grid-cols-2 gap-6">
       <div className="space-y-5">
+        <div className="card space-y-4">
+          <h2 className="section-heading">Farmer</h2>
+          <FarmerPicker value={farmer} onChange={setFarmer} />
+        </div>
+
         <div className="card space-y-4">
           <h2 className="section-heading">Field details</h2>
 
@@ -302,11 +304,16 @@ export function NewFieldForm() {
         <div className="flex items-center gap-3">
           <button
             type="submit"
-            disabled={!geometry || !farmerId || createField.isPending}
+            disabled={!geometry || !farmer || createField.isPending}
             className="btn-primary text-sm px-5"
           >
             {createField.isPending ? "Creating..." : "Create Field"}
           </button>
+          {!createField.isPending && (!farmer || !geometry) && (
+            <span className="text-xs text-slate-500">
+              {!farmer ? "Choose a farmer first." : "Set the field boundary first."}
+            </span>
+          )}
           {createField.isError && (
             <span className="text-xs text-red-400">
               {extractErrorMessage(createField.error, "Failed to create field.")}

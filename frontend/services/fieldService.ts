@@ -129,14 +129,23 @@ export function useFieldRecommendations(fieldId: string) {
   });
 }
 
-export function useMyFarmer() {
+export interface FarmerOption {
+  farmer_id: string;
+  name: string;
+  email: string;
+  district?: string | null;
+}
+
+// Staff-only (same roles that may create fields)
+export function useFarmers(search: string) {
   return useQuery({
-    queryKey: ["my-farmer"],
+    queryKey: ["farmers", search],
     queryFn: async () => {
-      const res = await apiClient.get<{ farmer_id: string | null }>("/auth/me/farmer");
-      return res.data.farmer_id;
+      const res = await apiClient.get<{ items: FarmerOption[]; total: number }>("/farmers", {
+        params: { search: search || undefined },
+      });
+      return res.data;
     },
-    staleTime: 300_000,
   });
 }
 

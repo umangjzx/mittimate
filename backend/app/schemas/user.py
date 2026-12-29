@@ -81,5 +81,13 @@ class FarmerRead(FarmerBase):
     created_at: datetime
 
 
+class FarmerOption(BaseModel):
+    """What staff need to tell farmers apart when assigning a field."""
+    farmer_id: UUID
+    name: str
+    email: EmailStr
+    district: Optional[str] = None
+
+
 class FarmerWithUser(FarmerRead):
     user: UserRead
