@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCreateField, useMyFarmer } from "@/services/fieldService";
+import { useCurrentUser } from "@/services/authService";
 import { squareFieldGeometry, drawnFieldGeometry } from "@/features/fields/squareFieldGeometry";
 import { extractErrorMessage } from "@/lib/apiError";
 
@@ -31,6 +32,7 @@ const SEASONS = ["KHARIF", "RABI", "ZAID", "ANNUAL", "OTHER"];
 export function NewFieldForm() {
   const router = useRouter();
   const { data: farmerId, isLoading: farmerLoading } = useMyFarmer();
+  const { data: currentUser } = useCurrentUser();
   const createField = useCreateField();
 
   const [fieldName, setFieldName] = useState("");
@@ -91,6 +93,15 @@ export function NewFieldForm() {
       }
     );
   };
+
+  // The API only accepts new fields from field officers and above
+  if (currentUser?.role === "FARMER") {
+    return (
+      <div className="card text-sm text-slate-400">
+        Fields are added by field staff. Contact an admin to have yours added to your account.
+      </div>
+    );
+  }
 
   if (!farmerLoading && !farmerId) {
     return (

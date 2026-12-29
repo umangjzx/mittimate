@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/services/api";
+import { useCurrentUser } from "@/services/authService";
 import { formatDistanceToNow } from "date-fns";
 import { Bell, CheckCircle, AlertTriangle, XCircle, Info, Eye } from "lucide-react";
 import { clsx } from "clsx";
@@ -82,7 +83,7 @@ function useMarkAllRead() {
 }
 
 // ---- Components ----
-function AlertRow({ alert }: { alert: Alert }) {
+function AlertRow({ alert, canMarkRead }: { alert: Alert; canMarkRead: boolean }) {
   const markRead = useMarkRead();
   const sev = SEVERITY_CONFIG[alert.severity] ?? SEVERITY_CONFIG.MEDIUM;
   const SevIcon = sev.icon;
@@ -125,7 +126,7 @@ function AlertRow({ alert }: { alert: Alert }) {
         </p>
       </div>
 
-      {!alert.is_read && (
+      {!alert.is_read && canMarkRead && (
         <button
           onClick={() => markRead.mutate(alert.id)}
           disabled={markRead.isPending}
@@ -145,6 +146,8 @@ export default function AlertsPage() {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const { data, isLoading, isError } = useAlerts(unreadOnly);
   const markAllRead = useMarkAllRead();
+  const { data: currentUser } = useCurrentUser();
+  const canMarkRead = !!currentUser && currentUser.role !== "VIEWER";
 
   const alerts = data?.items ?? [];
   const unreadCount = data?.unread ?? 0;
@@ -178,7 +181,7 @@ export default function AlertsPage() {
           >
             {unreadOnly ? "Showing unread" : "Show unread only"}
           </button>
-          {unreadCount > 0 && (
+          {unreadCount > 0 && canMarkRead && (
             <button
               onClick={() => markAllRead.mutate()}
               disabled={markAllRead.isPending}
@@ -243,7 +246,7 @@ export default function AlertsPage() {
       {!isLoading && alerts.length > 0 && (
         <div className="space-y-2">
           {alerts.map(alert => (
-            <AlertRow key={alert.id} alert={alert} />
+            <AlertRow key={alert.id} alert={alert} canMarkRead={canMarkRead} />
           ))}
           <div className="text-xs text-slate-500 text-right pt-1">
             {data?.total} total alerts
