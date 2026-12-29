@@ -11,11 +11,11 @@ from __future__ import annotations
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.deps import get_current_user
+from app.api.v1.deps import get_current_user, require_roles
 from app.core.database import get_db
 from app.models.job import Alert
 from app.models.field import Field
@@ -23,6 +23,10 @@ from app.models.user import User, UserRole
 from app.schemas.alert import AlertRead, AlertsResponse
 
 router = APIRouter(prefix="/alerts", tags=["Alerts"])
+
+# Read state is shared by everyone who can see an alert, and anyone can
+# self-register as a VIEWER, so viewers may look but not change it.
+require_alert_writer = require_roles(*(r for r in UserRole if r != UserRole.VIEWER))
 
 
 @router.get("", response_model=AlertsResponse)
@@ -93,14 +97,17 @@ async def get_unread_count(
 @router.patch("/{alert_id}/read", status_code=200)
 async def mark_read(
     alert_id: UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_alert_writer),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Mark a single alert as read."""
-    result = await db.execute(select(Alert).where(Alert.id == alert_id))
-    alert = result.scalar_one_or_none()
+    q = select(Alert).where(Alert.id == alert_id)
+    field_filter = await _build_field_filter(db, current_user)
+    if field_filter is not None:
+        q = q.where(Alert.field_id.in_(field_filter))
+    alert = (await db.execute(q)).scalar_one_or_none()
     if not alert:
-        from fastapi import HTTPException
+        # Same answer for someone else's alert, so its existence is not revealed
         raise HTTPException(status_code=404, detail="Alert not found.")
     alert.is_read = True
     await db.flush()
@@ -109,7 +116,7 @@ async def mark_read(
 
 @router.post("/mark-all-read", status_code=200)
 async def mark_all_read(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_alert_writer),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Mark all unread alerts as read for the current user's accessible fields."""

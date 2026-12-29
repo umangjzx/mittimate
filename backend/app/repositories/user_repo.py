@@ -9,7 +9,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.user import User, UserRole
+from app.models.user import Farmer, User, UserRole
 
 
 class UserRepository:
@@ -42,6 +42,8 @@ class UserRepository:
             hashed_password=hashed_password,
             role=role,
             phone=phone,
+            # Fields and alerts are linked through this profile
+            farmer=Farmer() if role == UserRole.FARMER else None,
         )
         self.db.add(user)
         await self.db.flush()
@@ -75,6 +77,8 @@ class UserRepository:
     async def update(self, user: User, payload: dict) -> User:
         for key, value in payload.items():
             setattr(user, key, value)
+        if user.role == UserRole.FARMER and user.farmer is None:
+            user.farmer = Farmer()
         await self.db.flush()
         await self.db.refresh(user)
         return user
